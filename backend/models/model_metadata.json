@@ -1,0 +1,65 @@
+{
+  "model_type": "RandomForestClassifier + CalibratedClassifierCV (Sigmoid)",
+  "features_count": 28,
+  "features": [
+    "file_size_kb",
+    "overall_entropy",
+    "mean_chunk_entropy",
+    "max_chunk_entropy",
+    "entropy_variance",
+    "high_entropy_ratio",
+    "null_byte_ratio",
+    "printable_ascii_ratio",
+    "high_byte_ratio",
+    "byte_value_mean",
+    "byte_value_std",
+    "is_pe_executable",
+    "is_pdf",
+    "is_office_or_zip",
+    "extension_mismatch",
+    "pe_section_count",
+    "pe_has_high_entropy_section",
+    "pe_has_abnormal_section_names",
+    "pe_imports_crypto_apis",
+    "pe_imports_process_kill_apis",
+    "pe_imports_file_traversal",
+    "keyword_shadowcopy_hits",
+    "keyword_ransom_note_hits",
+    "keyword_crypto_currency_hits",
+    "keyword_onion_tor_hits",
+    "keyword_recovery_disable_hits",
+    "embedded_pe_signature_count",
+    "suspicious_string_density"
+  ],
+  "n_samples_trained": 1600,
+  "n_samples_tested": 400,
+  "metrics": {
+    "accuracy": 1.0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1_score": 1.0,
+    "roc_auc": 1.0,
+    "confusion_matrix": [
+      [
+        200,
+        0
+      ],
+      [
+        0,
+        200
+      ]
+    ]
+  },
+  "top_features": {
+    "suspicious_string_density": 0.1945,
+    "high_entropy_ratio": 0.1846,
+    "high_byte_ratio": 0.1486,
+    "max_chunk_entropy": 0.0877,
+    "keyword_ransom_note_hits": 0.08,
+    "printable_ascii_ratio": 0.0703,
+    "keyword_shadowcopy_hits": 0.0434,
+    "pe_has_high_entropy_section": 0.0366
+  },
+  "calibrated": true,
+  "version": "2.4.0-ML-Calibrated"
+}

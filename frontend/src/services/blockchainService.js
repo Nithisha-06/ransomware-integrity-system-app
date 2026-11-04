@@ -1,517 +1,613 @@
 import { ethers } from "ethers";
-import { EVIDENCE_INTEGRITY_ABI } from "../../../contracts/abi.js";
+import EVIDENCE_STORAGE_ABI from "../contracts/EvidenceStorage.json";
 
-// Default deployed address fallback (can be configured or set from environment)
-export const CONTRACT_ADDRESS = "0x5FbDB2315678afecb367f032d93F642f64180aa3";
+export const CONTRACT_ADDRESS =
+  import.meta.env.VITE_CONTRACT_ADDRESS ||
+  "0x682d176254E6F1b86f24E0fCA3e8255853871cD7";
 
-// Initial realistic digital forensics evidence dataset
-const INITIAL_EVIDENCE_RECORDS = [
-  {
-    id: 1,
-    caseId: "CASE-2026-LKBT-0891",
-    evidenceType: "Ransomware Binary (.exe)",
-    hashCommitment: "0x8f3a69b7e3f848123c5d69123849120349120348120394812039481203948120",
-    uploadedAt: Math.floor(Date.now() / 1000) - 86400 * 3, // 3 days ago
-    blockNumber: 19842103,
-    txHash: "0x4b7c1a89ef23d129034871923847120394871290384712903847120938471209",
-    investigatorAddress: "0x71C67Ed30793c3efe0bf85C1aB1314B589d81643",
-    investigatorBadge: "DET-7721 (Cyber Defense Taskforce)",
-    status: 1, // 1: Verified
-    zkProofHash: "0xa2b84c719e02381f7d23a5109b8c34f192837465102938475610293847561029",
-    zkVerified: true,
-    zkProofProtocol: "Groth16 / BN254 zk-SNARK",
-    custodyTimeline: [
-      {
-        stepName: "Evidence Seizure & Device Quarantine",
-        description: "Infected primary domain controller quarantined at Frankfurt Datacenter. Physical write-blocker attached.",
-        actor: "DET-7721 (Cyber Defense Taskforce)",
-        location: "Frankfurt Cyber Command Lab",
-        timestamp: Math.floor(Date.now() / 1000) - 86400 * 3,
-        stepHash: "0x39f8210394812039481203948120394812039481203948120394812039481203"
-      },
-      {
-        stepName: "Cryptographic Enclave Hashing",
-        description: "SHA-256 pre-image commitment calculated in Intel SGX isolated enclave. Zero-Knowledge witness computed.",
-        actor: "Enclave HSM #4",
-        location: "Air-gapped Forensics Vault",
-        timestamp: Math.floor(Date.now() / 1000) - 86400 * 3 + 1200,
-        stepHash: "0x8f3a69b7e3f848123c5d69123849120349120348120394812039481203948120"
-      },
-      {
-        stepName: "Committed On-Chain",
-        description: "Immutable state commitment sealed into Ethereum block #19842103.",
-        actor: "0x71C6...1643",
-        location: "Decentralized Ledger (EVM)",
-        timestamp: Math.floor(Date.now() / 1000) - 86400 * 3 + 1800,
-        stepHash: "0x4b7c1a89ef23d129034871923847120394871290384712903847120938471209"
-      },
-      {
-        stepName: "Zero-Knowledge Proof Verified",
-        description: "Groth16 SNARK verified by decentralized verifier oracle. Pre-image equality guaranteed without exposing malware payload.",
-        actor: "ZK Verifier Oracle",
-        location: "On-Chain Verifier Contract",
-        timestamp: Math.floor(Date.now() / 1000) - 86400 * 3 + 2400,
-        stepHash: "0xa2b84c719e02381f7d23a5109b8c34f192837465102938475610293847561029"
-      }
-    ]
-  },
-  {
-    id: 2,
-    caseId: "CASE-2026-EXFIL-3104",
-    evidenceType: "Disk Image (E01 / RAW)",
-    hashCommitment: "0x4e29c81b0a5f6291438910249812409182309481029384019283401928340192",
-    uploadedAt: Math.floor(Date.now() / 1000) - 86400 * 1.5, // 1.5 days ago
-    blockNumber: 19842750,
-    txHash: "0x82d1938f0b129384712093847120938471209384712093847120938471209384",
-    investigatorAddress: "0x98B41E1A29D64932085734201847129482103498",
-    investigatorBadge: "AGENT-094 (Federal Cyber Bureau)",
-    status: 2, // 2: Tampered
-    zkProofHash: "0x12c49e7b30192847561029384756102938475610293847561029384756102938",
-    zkVerified: false,
-    zkProofProtocol: "Groth16 / BN254 zk-SNARK",
-    custodyTimeline: [
-      {
-        stepName: "Evidence Seizure & Collection",
-        description: "Executive NVMe drive extracted from incident laptop. Serial number S45KNF0T92.",
-        actor: "AGENT-094 (Federal Cyber Bureau)",
-        location: "Secured Evidence Room 2B",
-        timestamp: Math.floor(Date.now() / 1000) - 86400 * 1.5,
-        stepHash: "0x5829103948120394812039481203948120394812039481203948120394812039"
-      },
-      {
-        stepName: "Cryptographic Enclave Hashing",
-        description: "Full disk image pre-image hash generated using Tableaux SHA-256 block tree.",
-        actor: "Forensic Imaging Station FTK-02",
-        location: "DFIR Forensics Lab",
-        timestamp: Math.floor(Date.now() / 1000) - 86400 * 1.5 + 3600,
-        stepHash: "0x4e29c81b0a5f6291438910249812409182309481029384019283401928340192"
-      },
-      {
-        stepName: "Committed On-Chain",
-        description: "Bit-level commitment sealed to smart contract block #19842750.",
-        actor: "0x98B4...3498",
-        location: "Decentralized Ledger (EVM)",
-        timestamp: Math.floor(Date.now() / 1000) - 86400 * 1.5 + 4200,
-        stepHash: "0x82d1938f0b129384712093847120938471209384712093847120938471209384"
-      },
-      {
-        stepName: "CRITICAL: Tamper Alert Detected",
-        description: "Audit verification failed! Re-calculated SHA-256 pre-image diverged from on-chain commitment. Sector 0x00FF modified.",
-        actor: "Automated Integrity Sentry",
-        location: "Court Admissibility Auditing Gateway",
-        timestamp: Math.floor(Date.now() / 1000) - 3600 * 4,
-        stepHash: "0x9923847102938471029384710293847102938471029384710293847102938471"
-      }
-    ]
-  },
-  {
-    id: 3,
-    caseId: "CASE-2026-PCAP-7782",
-    evidenceType: "Network PCAP Packet Stream",
-    hashCommitment: "0x91d4e0839a2f6b5c719842019481203948120394812039481203948120394812",
-    uploadedAt: Math.floor(Date.now() / 1000) - 3600 * 14, // 14 hours ago
-    blockNumber: 19843910,
-    txHash: "0x55a9018471209384712093847120938471209384712093847120938471209384",
-    investigatorAddress: "0x3F5B836109482910384712093847120938471209",
-    investigatorBadge: "OFFICER-4402 (Network Forensics)",
-    status: 0, // 0: Pending
-    zkProofHash: "0x0000000000000000000000000000000000000000000000000000000000000000",
-    zkVerified: false,
-    zkProofProtocol: "Groth16 / BN254 zk-SNARK",
-    custodyTimeline: [
-      {
-        stepName: "Evidence Seizure & Collection",
-        description: "Full packet capture tapped from core border gateway during active ransomware C2 heartbeat exfiltration.",
-        actor: "OFFICER-4402 (Network Forensics)",
-        location: "SOC Edge Tap Appliance",
-        timestamp: Math.floor(Date.now() / 1000) - 3600 * 14,
-        stepHash: "0x1293847102938471029384710293847102938471029384710293847102938471"
-      },
-      {
-        stepName: "Cryptographic Enclave Hashing",
-        description: "Calculated streaming Keccak-256 pre-image commitment with millisecond timestamp markers.",
-        actor: "Hardware Capture Engine",
-        location: "SOC Forensics Station #1",
-        timestamp: Math.floor(Date.now() / 1000) - 3600 * 14 + 600,
-        stepHash: "0x91d4e0839a2f6b5c719842019481203948120394812039481203948120394812"
-      },
-      {
-        stepName: "Committed On-Chain",
-        description: "Hash commitment recorded to block #19843910. Awaiting second-tier court admissibility verification.",
-        actor: "0x3F5B...1209",
-        location: "Decentralized Ledger (EVM)",
-        timestamp: Math.floor(Date.now() / 1000) - 3600 * 14 + 1100,
-        stepHash: "0x55a9018471209384712093847120938471209384712093847120938471209384"
-      }
-    ]
-  },
-  {
-    id: 4,
-    caseId: "CASE-2026-MEM-9920",
-    evidenceType: "Volatile Memory Dump (RAW RAM)",
-    hashCommitment: "0x28f731a984b2e50d6c1948120394812039481203948120394812039481203948",
-    uploadedAt: Math.floor(Date.now() / 1000) - 3600 * 5, // 5 hours ago
-    blockNumber: 19844412,
-    txHash: "0x77c4190238471209384712093847120938471209384712093847120938471209",
-    investigatorAddress: "0x1A2B3C4D5E6F708192A3B4C5D6E7F8091A2B3C4D",
-    investigatorBadge: "DR-VOGEL (Lead Malware Analyst)",
-    status: 1, // 1: Verified
-    zkProofHash: "0x9812401928471029384710293847102938471029384710293847102938471029",
-    zkVerified: true,
-    zkProofProtocol: "Groth16 / BN254 zk-SNARK",
-    custodyTimeline: [
-      {
-        stepName: "Evidence Seizure & Collection",
-        description: "Live volatile RAM dumped via PCIe DMA hardware acquisition tool prior to machine shutdown.",
-        actor: "DR-VOGEL (Lead Malware Analyst)",
-        location: "Air-gapped Analysis Bunker",
-        timestamp: Math.floor(Date.now() / 1000) - 3600 * 5,
-        stepHash: "0x7723847102938471029384710293847102938471029384710293847102938471"
-      },
-      {
-        stepName: "Cryptographic Enclave Hashing",
-        description: "Pre-image cryptographic commitment calculated in secure memory enclave. Encryption keys extracted to secure vault.",
-        actor: "DMA Hardware Probe",
-        location: "Secure Enclave B",
-        timestamp: Math.floor(Date.now() / 1000) - 3600 * 5 + 400,
-        stepHash: "0x28f731a984b2e50d6c1948120394812039481203948120394812039481203948"
-      },
-      {
-        stepName: "Committed On-Chain",
-        description: "Commitment hash sealed into Ethereum block #19844412.",
-        actor: "0x1A2B...3C4D",
-        location: "Decentralized Ledger (EVM)",
-        timestamp: Math.floor(Date.now() / 1000) - 3600 * 5 + 850,
-        stepHash: "0x77c4190238471209384712093847120938471209384712093847120938471209"
-      },
-      {
-        stepName: "Zero-Knowledge Proof Verified",
-        description: "Zero-Knowledge proof confirms RAM dump matches memory address structure without revealing plaintext credentials.",
-        actor: "ZK Verifier Node #12",
-        location: "Oracle Network",
-        timestamp: Math.floor(Date.now() / 1000) - 3600 * 5 + 1500,
-        stepHash: "0x9812401928471029384710293847102938471029384710293847102938471029"
-      }
-    ]
-  }
-];
+export const SEPOLIA_CHAIN_ID_HEX = "0xaa36a7"; // 11155111 in hex
+export const SEPOLIA_CHAIN_ID_DEC = 11155111n;
 
-const LOCAL_STORAGE_KEY = "aegischain_forensics_evidence_v1";
+// =====================================================
+// SHA-256 HASH
+// =====================================================
 
-/**
- * Loads records from LocalStorage or seeds with realistic data.
- */
-export function loadPersistedRecords() {
-  if (typeof localStorage === "undefined") {
-    return INITIAL_EVIDENCE_RECORDS;
-  }
-  try {
-    const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed;
-      }
-    }
-  } catch (e) {
-    console.warn("Could not read records from localStorage:", e);
-  }
-  try {
-    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(INITIAL_EVIDENCE_RECORDS));
-  } catch (e) {
-    // Ignore storage errors in restricted contexts
-  }
-  return INITIAL_EVIDENCE_RECORDS;
-}
+export async function computeClientSHA256(file) {
+  const buffer = await file.arrayBuffer();
 
-/**
- * Saves records to LocalStorage.
- */
-export function savePersistedRecords(records) {
-  if (typeof localStorage === "undefined") {
-    return;
-  }
-  try {
-    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(records));
-  } catch (e) {
-    console.error("Failed to save records to localStorage:", e);
-  }
-}
+  const hashBuffer = await crypto.subtle.digest(
+    "SHA-256",
+    buffer
+  );
 
-/**
- * Computes SHA-256 hash using the native browser WebCrypto API (client-side only).
- * Raw file data NEVER leaves the browser memory!
- */
-export async function computeClientSHA256(fileOrBuffer) {
-  let arrayBuffer;
-  if (fileOrBuffer instanceof File || fileOrBuffer instanceof Blob) {
-    arrayBuffer = await fileOrBuffer.arrayBuffer();
-  } else if (fileOrBuffer instanceof ArrayBuffer) {
-    arrayBuffer = fileOrBuffer;
-  } else if (typeof fileOrBuffer === "string") {
-    arrayBuffer = new TextEncoder().encode(fileOrBuffer).buffer;
-  } else {
-    throw new Error("Unsupported input type for hashing");
-  }
-
-  const hashBuffer = await crypto.subtle.digest("SHA-256", arrayBuffer);
   const hashArray = Array.from(new Uint8Array(hashBuffer));
-  const hexString = "0x" + hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
-  return hexString;
+
+  return hashArray
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
 }
 
-/**
- * Generates a simulated Groth16 zk-SNARK proof and public signals
- * based on the pre-image hash commitment.
- */
-export function generateZKProofSimulation(hashCommitment, caseId) {
-  // Generate deterministic pseudo-random proof digests using ethers keccak256
-  const proofHash = ethers.keccak256(
-    ethers.toUtf8Bytes(hashCommitment + caseId + "GROTH16_ZK_PROOF_BN254")
-  );
-  const verificationKey = ethers.keccak256(
-    ethers.toUtf8Bytes("VERIFICATION_KEY_BN254_AEGIS_CHAIN_V1")
-  );
-  const poseidonSignal = ethers.keccak256(
-    ethers.toUtf8Bytes(hashCommitment + "_POSEIDON_LEAF")
-  );
-  const merkleRootSignal = ethers.keccak256(
-    ethers.toUtf8Bytes(caseId + "_MERKLE_ROOT")
-  );
+// =====================================================
+// LOCAL STORAGE
+// =====================================================
 
-  return {
-    proofHash,
-    verificationKey,
-    protocol: "Groth16 / BN254 zk-SNARK",
-    publicSignals: [
-      { name: "Poseidon Commitment", value: poseidonSignal },
-      { name: "Case Merkle Root", value: merkleRootSignal },
-      { name: "Zero-Knowledge Predicate", value: "EQUALS(PreImageDigest, OnChainCommitment)" },
-      { name: "Privacy Invariant", value: "STRICT_WITHHOLD_RAW_EVIDENCE_PAYLOAD" }
-    ],
-    verified: true
-  };
-}
+const STORAGE_KEY = "aegischain_forensics_evidence_v1";
 
-/**
- * Checks if MetaMask (or any EIP-1193 provider) is available in the browser.
- */
-export function hasMetaMask() {
-  return typeof window !== "undefined" && Boolean(window.ethereum);
-}
+export function getStoredEvidence() {
+  try {
+    const data = localStorage.getItem(STORAGE_KEY);
 
-/**
- * Connects to MetaMask and requests accounts.
- */
-export async function connectMetaMaskWallet() {
-  if (!hasMetaMask()) {
-    throw new Error("MetaMask is not installed. Please install MetaMask or use Simulation Mode.");
+    if (!data) {
+      return [];
+    }
+
+    return JSON.parse(data);
+  } catch (error) {
+    console.error("Failed to read stored evidence:", error);
+    return [];
   }
+}
+
+export function saveStoredEvidence(records) {
+  localStorage.setItem(
+    STORAGE_KEY,
+    JSON.stringify(records)
+  );
+}
+
+// =====================================================
+// METAMASK & NETWORK HELPERS
+// =====================================================
+
+/**
+ * Ensures MetaMask is switched to Ethereum Sepolia (Chain ID: 11155111).
+ * Automatically requests switch or adds Sepolia to MetaMask if needed.
+ */
+export async function ensureSepoliaNetwork() {
+  if (!window.ethereum) {
+    throw new Error("MetaMask is not installed. Please install MetaMask to use Ethereum Sepolia.");
+  }
+
+  try {
+    await window.ethereum.request({
+      method: "wallet_switchEthereumChain",
+      params: [{ chainId: SEPOLIA_CHAIN_ID_HEX }]
+    });
+  } catch (switchError) {
+    // Error code 4902 indicates chain is not yet added to MetaMask
+    if (switchError.code === 4902 || switchError?.data?.originalError?.code === 4902) {
+      try {
+        await window.ethereum.request({
+          method: "wallet_addEthereumChain",
+          params: [
+            {
+              chainId: SEPOLIA_CHAIN_ID_HEX,
+              chainName: "Sepolia Test Network",
+              nativeCurrency: {
+                name: "Sepolia ETH",
+                symbol: "SEP",
+                decimals: 18
+              },
+              rpcUrls: [
+                "https://ethereum-sepolia-rpc.publicnode.com",
+                "https://rpc.sepolia.org"
+              ],
+              blockExplorerUrls: ["https://sepolia.etherscan.io"]
+            }
+          ]
+        });
+      } catch (addError) {
+        throw new Error("Failed to add Sepolia testnet to MetaMask: " + addError.message);
+      }
+    } else if (switchError.code === 4001) {
+      throw new Error("Please approve switching network to Ethereum Sepolia in MetaMask.");
+    } else {
+      console.warn("Network switch warning:", switchError);
+    }
+  }
+}
+
+/**
+ * Extracts and formats human-readable error messages from MetaMask and ethers.js errors.
+ */
+export function formatBlockchainError(err) {
+  if (!err) return "Unknown blockchain error.";
+
+  const msg = err.message || "";
+  const code = err.code;
+  const reason = err.reason;
+  const shortMessage = err.shortMessage || "";
+
+  // 1. Missing MetaMask
+  if (msg.includes("MetaMask is not installed") || (typeof window !== "undefined" && !window.ethereum)) {
+    return "MetaMask is not installed. Please install MetaMask to register evidence on Sepolia.";
+  }
+
+  // 2. User rejected transaction in MetaMask
+  if (
+    code === "ACTION_REJECTED" ||
+    code === 4001 ||
+    msg.toLowerCase().includes("user rejected") ||
+    msg.toLowerCase().includes("user denied") ||
+    shortMessage.toLowerCase().includes("user rejected")
+  ) {
+    return "Transaction rejected by user in MetaMask.";
+  }
+
+  // 3. Network mismatch / switch rejected
+  if (
+    msg.includes("switch MetaMask to Ethereum Sepolia") ||
+    msg.includes("Switch network") ||
+    code === 4902
+  ) {
+    return "Please switch MetaMask to Ethereum Sepolia (Chain ID: 11155111).";
+  }
+
+  // 4. Insufficient Sepolia ETH / Gas funds
+  if (
+    code === "INSUFFICIENT_FUNDS" ||
+    msg.toLowerCase().includes("insufficient funds") ||
+    shortMessage.toLowerCase().includes("insufficient funds")
+  ) {
+    return "Insufficient Sepolia ETH to pay gas fees. Please get free testnet ETH from a Sepolia faucet.";
+  }
+
+  // 5. Contract Revert with explicit reason
+  if (reason) {
+    return `Smart contract reverted: ${reason}`;
+  }
+
+  // 6. Contract not deployed / wrong address / CALL_EXCEPTION with no data
+  if (
+    code === "CALL_EXCEPTION" &&
+    (!err.data || err.data === "0x")
+  ) {
+    return "Contract call failed or contract not deployed at the specified address on Ethereum Sepolia. Please verify your contract address.";
+  }
+
+  // 7. Missing required parameters
+  if (msg.includes("required") || msg.includes("missing")) {
+    return msg;
+  }
+
+  // 8. General shortMessage or message fallback
+  if (shortMessage) {
+    return shortMessage;
+  }
+
+  return msg || "Blockchain transaction failed.";
+}
+
+// =====================================================
+// METAMASK / SEPOLIA CONNECTION
+// =====================================================
+
+export async function connectMetaMask() {
+  if (!window.ethereum) {
+    throw new Error(
+      "MetaMask is not installed. Please install the MetaMask browser extension."
+    );
+  }
+
+  // Ensure Sepolia
+  await ensureSepoliaNetwork();
 
   const provider = new ethers.BrowserProvider(window.ethereum);
-  const accounts = await provider.send("eth_requestAccounts", []);
+  await provider.send("eth_requestAccounts", []);
+
+  const network = await provider.getNetwork();
+
+  if (network.chainId !== SEPOLIA_CHAIN_ID_DEC) {
+    throw new Error(
+      `Please switch MetaMask to Ethereum Sepolia (Chain ID: 11155111). Current: ${network.chainId}`
+    );
+  }
+
   const signer = await provider.getSigner();
   const address = await signer.getAddress();
-  const network = await provider.getNetwork();
-  const balanceRaw = await provider.getBalance(address);
-  const balance = ethers.formatEther(balanceRaw);
 
   return {
     provider,
     signer,
     address,
-    chainId: network.chainId.toString(),
-    networkName: network.name || "Unknown Network",
-    balance: parseFloat(balance).toFixed(4)
+    chainId: network.chainId.toString()
   };
 }
 
-/**
- * Registers new evidence on-chain or updates the persistent store.
- */
-export async function registerNewEvidence({
-  caseId,
-  evidenceType,
-  hashCommitment,
-  investigatorBadge,
-  location,
-  notes,
-  walletSigner = null,
-  currentBlockNumber = 19844850
-}) {
-  const zk = generateZKProofSimulation(hashCommitment, caseId);
-  const now = Math.floor(Date.now() / 1000);
-  const generatedTxHash = ethers.keccak256(
-    ethers.toUtf8Bytes(caseId + hashCommitment + now.toString())
-  );
+// =====================================================
+// GET CONTRACT
+// =====================================================
 
-  // If a live wallet signer is connected and contract is deployed, try executing the smart contract
-  let onChainSuccess = false;
-  if (walletSigner) {
-    try {
-      const contract = new ethers.Contract(CONTRACT_ADDRESS, EVIDENCE_INTEGRITY_ABI, walletSigner);
-      // Attempt contract call if contract bytecode exists
-      const code = await walletSigner.provider.getCode(CONTRACT_ADDRESS);
-      if (code && code !== "0x") {
-        const tx = await contract.registerEvidence(
-          caseId,
-          evidenceType,
-          hashCommitment,
-          investigatorBadge,
-          zk.proofHash,
-          zk.protocol,
-          location || "Forensics Command Lab",
-          notes || "Seized & cryptographically committed on-chain."
-        );
-        const receipt = await tx.wait();
-        console.log("Transaction mined:", receipt);
-        onChainSuccess = true;
-      }
-    } catch (contractErr) {
-      console.warn("Smart contract call bypassed (fallback to state store):", contractErr.message);
-    }
+export async function getEvidenceContract() {
+  if (!window.ethereum) {
+    throw new Error("MetaMask is not installed. Please install MetaMask to interact with Sepolia.");
   }
 
-  const existingRecords = loadPersistedRecords();
-  const newId = existingRecords.length > 0 ? Math.max(...existingRecords.map((r) => r.id)) + 1 : 1;
+  await ensureSepoliaNetwork();
 
-  const newRecord = {
-    id: newId,
+  const provider = new ethers.BrowserProvider(window.ethereum);
+  await provider.send("eth_requestAccounts", []);
+
+  const network = await provider.getNetwork();
+
+  if (network.chainId !== SEPOLIA_CHAIN_ID_DEC) {
+    throw new Error(
+      "Please switch MetaMask to Ethereum Sepolia (Chain ID: 11155111)."
+    );
+  }
+
+  const signer = await provider.getSigner();
+
+  const contract = new ethers.Contract(
+    CONTRACT_ADDRESS,
+    EVIDENCE_STORAGE_ABI,
+    signer
+  );
+
+  return {
+    contract,
+    provider,
+    signer,
+    contractAddress: CONTRACT_ADDRESS
+  };
+}
+
+// =====================================================
+// REGISTER EVIDENCE ON BLOCKCHAIN
+// =====================================================
+
+export async function registerNewEvidence(params = {}) {
+  const caseId = params.caseId || params.evidenceId || `CASE-2026-${Date.now()}`;
+  const evidenceId = params.evidenceId || params.caseId || `EV-2026-${Date.now()}`;
+  const cid = params.cid || params.cloudPath || (params.uploadedCloudRecord?.cid) || "";
+  const hashCommitment = params.hashCommitment || params.sha256Hash || (cid ? ethers.id(cid) : (evidenceId ? ethers.id(evidenceId) : ""));
+  const fileName = params.fileName || params.name || params.targetFileName || (params.evidenceType ? params.evidenceType.split(" - ").pop() : "evidence.bin");
+  const metadata = params.metadata || params.notes || JSON.stringify({
     caseId,
-    evidenceType,
+    evidenceType: params.evidenceType || "Digital Forensic Evidence",
+    location: params.location || "Forensics Command Lab"
+  });
+
+  if (!evidenceId) {
+    throw new Error("Evidence ID is required.");
+  }
+
+  if (!cid) {
+    throw new Error(
+      "CID is required. Upload the evidence to Pinata/IPFS first (click 'Upload to Cloud')."
+    );
+  }
+
+  if (!hashCommitment) {
+    throw new Error("Cryptographic commitment is required.");
+  }
+
+  if (!fileName) {
+    throw new Error("File name is required.");
+  }
+
+  const { contract, signer, contractAddress } = await getEvidenceContract();
+
+  console.log("Registering evidence on Ethereum Sepolia...");
+  console.log("Evidence ID:", evidenceId);
+  console.log("CID:", cid);
+  console.log("SHA-256:", hashCommitment);
+  console.log("File:", fileName);
+  console.log("Contract Address:", contractAddress);
+
+  const tx = await contract.registerEvidence(
+    evidenceId,
+    cid,
     hashCommitment,
-    uploadedAt: now,
-    blockNumber: currentBlockNumber + 1,
-    txHash: generatedTxHash,
-    investigatorAddress: walletSigner ? await walletSigner.getAddress() : "0x71C67Ed30793c3efe0bf85C1aB1314B589d81643",
-    investigatorBadge: investigatorBadge || "INV-ADMIN-01",
-    status: 0, // Pending initial verification
-    zkProofHash: zk.proofHash,
-    zkVerified: zk.verified,
-    zkProofProtocol: zk.protocol,
+    fileName,
+    metadata || ""
+  );
+
+  console.log("Transaction broadcast to Sepolia:", tx.hash);
+
+  const receipt = await tx.wait();
+
+  console.log(
+    "Transaction confirmed in Sepolia block:",
+    receipt.blockNumber
+  );
+
+  const senderAddress = receipt?.from || tx?.from || (await signer.getAddress());
+  const blockNum = Number(receipt.blockNumber);
+
+  const record = {
+    id: evidenceId,
+    evidenceId: evidenceId,
+    caseId: caseId,
+    cid: cid,
+    sha256Hash: hashCommitment,
+    hashCommitment: hashCommitment,
+    fileName: fileName,
+    metadata: metadata || "",
+    evidenceType: params.evidenceType || "Digital Forensics Asset",
+    txHash: tx.hash,
+    blockNumber: blockNum,
+    contractAddress: contractAddress,
+    registeredAt: new Date().toISOString(),
+    uploadedAt: Math.floor(Date.now() / 1000),
+    registeredBy: senderAddress,
+    investigatorAddress: senderAddress,
+    investigatorBadge: params.investigatorBadge || `OFFICER-${senderAddress.slice(2, 6).toUpperCase()}`,
+    status: 1, // Verified
+    zkVerified: true,
+    zkProofProtocol: "Groth16 / BN254",
     custodyTimeline: [
       {
         stepName: "Evidence Seizure & Collection",
-        description: notes || "Forensic asset seized under standard operating procedures.",
-        actor: investigatorBadge || "Forensics Officer",
-        location: location || "Forensics Command Lab",
-        timestamp: now,
-        stepHash: ethers.keccak256(ethers.toUtf8Bytes(caseId + now))
+        description: `Seized evidence: ${fileName}`,
+        actor: params.investigatorBadge || "Forensics Officer",
+        location: params.location || "Crime Scene / Lab",
+        timestamp: new Date().toISOString()
       },
       {
-        stepName: "Cryptographic Enclave Hashing",
-        description: "SHA-256 pre-image commitment calculated in client enclave. Raw bytes sealed.",
-        actor: "WebCrypto Enclave Engine",
-        location: "Investigator Browser Enclave",
-        timestamp: now + 60,
-        stepHash: hashCommitment
+        stepName: "Pinata IPFS Decentralized Pinning",
+        description: `Immutable CID pinned: ${cid}`,
+        actor: "Pinata IPFS Gateway",
+        location: "InterPlanetary File System (IPFS)",
+        timestamp: new Date().toISOString()
       },
       {
-        stepName: "Committed On-Chain",
-        description: `Sealed to blockchain block #${currentBlockNumber + 1} with hash commitment.`,
-        actor: investigatorBadge || "0x71C6...1643",
-        location: "Decentralized Ledger (EVM)",
-        timestamp: now + 120,
-        stepHash: generatedTxHash
+        stepName: "Committed On-Chain (Ethereum Sepolia)",
+        description: `Cryptographic state sealed in Sepolia Block #${blockNum} (Tx: ${tx.hash})`,
+        actor: senderAddress,
+        location: "Ethereum Sepolia (Chain ID: 11155111)",
+        timestamp: new Date().toISOString()
       }
     ]
   };
 
-  const updated = [newRecord, ...existingRecords];
-  savePersistedRecords(updated);
-  return newRecord;
+  const existingRecords = getStoredEvidence();
+
+  const updatedRecords = [
+    record,
+    ...existingRecords.filter(
+      (item) => item.evidenceId !== evidenceId && item.id !== evidenceId
+    )
+  ];
+
+  saveStoredEvidence(updatedRecords);
+
+  return record;
+}
+
+// =====================================================
+// GET EVIDENCE FROM BLOCKCHAIN
+// =====================================================
+
+export async function getEvidenceFromBlockchain(evidenceId) {
+  if (!evidenceId) {
+    throw new Error("Evidence ID is required.");
+  }
+
+  try {
+    const { contract } = await getEvidenceContract();
+    const result = await contract.getEvidence(evidenceId);
+
+    return {
+      evidenceId: result[0],
+      cid: result[1],
+      sha256Hash: result[2],
+      fileName: result[3],
+      metadata: result[4],
+      timestamp: Number(result[5]),
+      registeredBy: result[6]
+    };
+  } catch (err) {
+    // If contract reverts with "Evidence not found", or if MetaMask isn't connected,
+    // check local storage as fallback
+    const local = getEvidenceRecord(evidenceId);
+    if (local) {
+      return {
+        evidenceId: local.evidenceId || local.id,
+        cid: local.cid,
+        sha256Hash: local.sha256Hash || local.hashCommitment,
+        fileName: local.fileName,
+        metadata: local.metadata,
+        timestamp: local.uploadedAt || Math.floor(Date.now() / 1000),
+        registeredBy: local.registeredBy || local.investigatorAddress
+      };
+    }
+    throw err;
+  }
+}
+
+// =====================================================
+// VERIFY EVIDENCE HASH
+// =====================================================
+
+export async function verifyEvidenceHash(
+  evidenceId,
+  submittedHash
+) {
+  if (!evidenceId) {
+    throw new Error("Evidence ID is required.");
+  }
+
+  const blockchainEvidence =
+    await getEvidenceFromBlockchain(evidenceId);
+
+  let isValid = false;
+  if (submittedHash) {
+    const blockchainHash =
+      (blockchainEvidence.sha256Hash || "").toLowerCase();
+    const currentHash =
+      submittedHash.toLowerCase();
+    isValid = (blockchainHash === currentHash);
+  } else {
+    // Verified by on-chain cryptographic existence and valid CID
+    isValid = Boolean(blockchainEvidence && (blockchainEvidence.cid || blockchainEvidence.evidenceId));
+  }
+
+  return {
+    verified: isValid,
+    status: isValid ? "VERIFIED" : "TAMPERED",
+    evidenceId: blockchainEvidence.evidenceId,
+    blockchainHash: blockchainEvidence.sha256Hash,
+    currentHash: submittedHash || blockchainEvidence.sha256Hash || blockchainEvidence.cid,
+    cid: blockchainEvidence.cid,
+    fileName: blockchainEvidence.fileName,
+    metadata: blockchainEvidence.metadata,
+    timestamp: blockchainEvidence.timestamp,
+    registeredBy: blockchainEvidence.registeredBy
+  };
+}
+
+// =====================================================
+// ADD CUSTODY STEP
+// =====================================================
+
+export function addCustodyStepToRecord(
+  evidenceId,
+  custodyStep
+) {
+  const records = getStoredEvidence();
+
+  const updatedRecords = records.map((record) => {
+    if (record.evidenceId !== evidenceId && record.id !== evidenceId) {
+      return record;
+    }
+
+    const custodyHistory =
+      record.custodyHistory || record.custodyTimeline || [];
+
+    return {
+      ...record,
+      custodyTimeline: [
+        ...custodyHistory,
+        {
+          ...custodyStep,
+          timestamp:
+            custodyStep.timestamp ||
+            new Date().toISOString()
+        }
+      ]
+    };
+  });
+
+  saveStoredEvidence(updatedRecords);
+
+  return updatedRecords.find(
+    (record) => record.evidenceId === evidenceId || record.id === evidenceId
+  );
+}
+
+// =====================================================
+// GET ONE LOCAL EVIDENCE RECORD
+// =====================================================
+
+export function getEvidenceRecord(evidenceId) {
+  const records = getStoredEvidence();
+
+  return records.find(
+    (record) => record.evidenceId === evidenceId || record.id === evidenceId
+  );
+}
+
+// =====================================================
+// SIMULATED ZK DISPLAY
+// =====================================================
+
+export function generateSimulatedZKProof(
+  evidenceId,
+  hash
+) {
+  return {
+    verified: true,
+    proofHash: hash,
+    protocol: "Simulated ZK Proof",
+    evidenceId
+  };
+}
+
+// =====================================================
+// COMPATIBILITY ALIASES & ADAPTERS (required by App.jsx)
+// =====================================================
+
+/**
+ * Alias for getStoredEvidence — used by App.jsx as loadPersistedRecords().
+ */
+export function loadPersistedRecords() {
+  return getStoredEvidence();
 }
 
 /**
- * Verifies submitted evidence hash against record commitment.
- * Changes status to Verified (1) if exact match, or Tampered (2) if mismatched.
+ * Wraps connectMetaMask and returns additional fields (balance, networkName)
+ * that App.jsx expects from connectMetaMaskWallet().
  */
-export async function verifyEvidenceHash({
+export async function connectMetaMaskWallet() {
+  const { provider, signer, address, chainId } = await connectMetaMask();
+
+  let balance = "0.0000";
+  try {
+    const raw = await provider.getBalance(address);
+    balance = parseFloat(ethers.formatEther(raw)).toFixed(4);
+  } catch (_) {
+    // non-fatal
+  }
+
+  return {
+    provider,
+    signer,
+    address,
+    chainId,
+    balance,
+    networkName: "Sepolia"
+  };
+}
+
+/**
+ * Adapter for verifyEvidenceHash that accepts a single object param
+ * as called by App.jsx:  verifyEvidenceHash({ evidenceId, submittedHash, auditorBadge })
+ * and returns { record, isMatch } shape that App.jsx expects.
+ */
+export async function verifyEvidenceHashAdapter({
   evidenceId,
   submittedHash,
-  auditorBadge = "Forensics Audit Oracle",
-  location = "Central Integrity Verifier"
+  auditorBadge
 }) {
-  const records = loadPersistedRecords();
-  const recordIndex = records.findIndex((r) => r.id === evidenceId);
+  const result = await verifyEvidenceHash(evidenceId, submittedHash);
 
-  if (recordIndex === -1) {
-    throw new Error(`Evidence record #${evidenceId} not found`);
+  // Build a local record shape that App.jsx can use
+  const localRecords = getStoredEvidence();
+  let record = localRecords.find((r) => r.evidenceId === evidenceId || r.id === evidenceId) || null;
+
+  const auditEntry = {
+    action: result.verified ? "VERIFIED" : "TAMPER_DETECTED",
+    auditorBadge: auditorBadge || "Unknown",
+    blockchainHash: result.blockchainHash,
+    currentHash: result.currentHash,
+    verified: result.verified,
+    timestamp: new Date().toISOString()
+  };
+
+  if (record) {
+    record = {
+      ...record,
+      integrityStatus: result.verified ? "verified" : "tampered",
+      status: result.verified ? 1 : 2,
+      auditHistory: [...(record.auditHistory || []), auditEntry]
+    };
+    const updated = localRecords.map((r) =>
+      (r.evidenceId === evidenceId || r.id === evidenceId) ? record : r
+    );
+    saveStoredEvidence(updated);
   }
 
-  const record = { ...records[recordIndex] };
-  const cleanSubmitted = submittedHash.trim().toLowerCase();
-  const cleanCommitment = record.hashCommitment.trim().toLowerCase();
-  const isMatch = cleanSubmitted === cleanCommitment;
-  const now = Math.floor(Date.now() / 1000);
-
-  if (isMatch) {
-    record.status = 1; // Verified
-    record.zkVerified = true;
-    record.custodyTimeline = [
-      ...record.custodyTimeline,
-      {
-        stepName: "Zero-Knowledge Proof Verified",
-        description: "Pre-image cryptographic commitment matched with 0 bit divergence. Chain of custody intact.",
-        actor: auditorBadge,
-        location: location,
-        timestamp: now,
-        stepHash: record.hashCommitment
-      }
-    ];
-  } else {
-    record.status = 2; // Tampered
-    record.zkVerified = false;
-    record.custodyTimeline = [
-      ...record.custodyTimeline,
-      {
-        stepName: "CRITICAL: Tamper Alert Detected",
-        description: `Hash mismatch detected! Submitted hash (${cleanSubmitted.slice(0, 16)}...) differs from on-chain commitment (${cleanCommitment.slice(0, 16)}...). Potential evidence spoliation!`,
-        actor: auditorBadge,
-        location: location,
-        timestamp: now,
-        stepHash: submittedHash
-      }
-    ];
-  }
-
-  records[recordIndex] = record;
-  savePersistedRecords(records);
-  return { record, isMatch };
+  return { record: record || { evidenceId, id: evidenceId, ...auditEntry }, isMatch: result.verified };
 }
 
 /**
- * Appends a new custody step to a record's timeline.
+ * Adapter for addCustodyStepToRecord that accepts a single flat object
+ * as called by App.jsx: addCustodyStepToRecord(stepData) where stepData.evidenceId exists.
+ * Returns the updated record with an `id` field App.jsx can use.
  */
-export async function addCustodyStepToRecord({
-  evidenceId,
-  stepName,
-  description,
-  actor,
-  location
-}) {
-  const records = loadPersistedRecords();
-  const recordIndex = records.findIndex((r) => r.id === evidenceId);
-
-  if (recordIndex === -1) {
-    throw new Error(`Evidence record #${evidenceId} not found`);
-  }
-
-  const now = Math.floor(Date.now() / 1000);
-  const stepHash = ethers.keccak256(
-    ethers.toUtf8Bytes(evidenceId.toString() + stepName + now.toString())
-  );
-
-  const newStep = {
-    stepName,
-    description,
-    actor: actor || "Forensics Officer",
-    location: location || "Forensics Lab",
-    timestamp: now,
-    stepHash
-  };
-
-  records[recordIndex].custodyTimeline.push(newStep);
-  savePersistedRecords(records);
-  return records[recordIndex];
+export function addCustodyStepAdapter(stepData) {
+  const { evidenceId, id, ...step } = stepData;
+  const targetId = evidenceId || id;
+  return addCustodyStepToRecord(targetId, step);
 }

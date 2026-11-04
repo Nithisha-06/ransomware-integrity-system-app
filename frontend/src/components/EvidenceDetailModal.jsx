@@ -16,7 +16,13 @@ import {
   Terminal,
   FileCheck2,
   AlertOctagon,
-  EyeOff
+  EyeOff,
+  Activity,
+  ShieldAlert,
+  ShieldOff,
+  FileSearch,
+  AlertCircle,
+  Cpu
 } from "lucide-react";
 import { computeClientSHA256 } from "../services/blockchainService";
 
@@ -652,6 +658,191 @@ export function EvidenceDetailModal({
               })}
             </div>
           </div>
+
+          {/* SECTION 3b: RANSOMWARE DETECTION ANALYSIS */}
+          {record.analysisReport && (() => {
+            const report = record.analysisReport;
+            const classification = report.final_classification || "INCONCLUSIVE";
+            const isRansomware = classification === "RANSOMWARE DETECTED";
+            const isSuspicious = classification === "SUSPICIOUS";
+            const isClear = classification === "NO KNOWN RANSOMWARE INDICATORS DETECTED";
+
+            const statusColor = isRansomware
+              ? "var(--crimson-tampered)"
+              : isSuspicious
+              ? "var(--amber-pending)"
+              : isClear
+              ? "var(--emerald-verified)"
+              : "var(--text-muted)";
+
+            const statusBg = isRansomware
+              ? "rgba(255, 51, 102, 0.1)"
+              : isSuspicious
+              ? "rgba(255, 184, 0, 0.08)"
+              : isClear
+              ? "rgba(0, 255, 157, 0.08)"
+              : "rgba(255,255,255,0.03)";
+
+            const StatusIcon = isRansomware ? ShieldAlert : isSuspicious ? AlertTriangle : isClear ? ShieldCheck : ShieldOff;
+
+            const yara = report.yara_results || {};
+            const ml = report.ml_classification || {};
+            const entropy = report.entropy_analysis || {};
+            const fileId = report.file_identification || {};
+            const structural = report.structural_analysis || {};
+            const threatIntel = report.threat_intelligence || {};
+
+            return (
+              <div className="cyber-card" style={{ padding: "18px 20px", borderColor: isRansomware ? "rgba(255,51,102,0.35)" : isSuspicious ? "rgba(255,184,0,0.25)" : "var(--border-subtle)" }}>
+                <div style={{
+                  fontSize: "0.8rem",
+                  fontWeight: "700",
+                  color: statusColor,
+                  textTransform: "uppercase",
+                  letterSpacing: "0.05em",
+                  marginBottom: "14px",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between"
+                }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                    <FileSearch size={15} />
+                    Ransomware Detection Analysis
+                    <span style={{ fontSize: "0.6rem", color: "var(--text-dim)", background: "rgba(255,255,255,0.05)", padding: "2px 7px", borderRadius: "var(--radius-full)", fontFamily: "var(--font-mono)", textTransform: "none" }}>
+                      {report.scanner_version || "AegisGuard v2.4-ML"}
+                    </span>
+                  </div>
+                  <span style={{
+                    fontSize: "0.7rem",
+                    fontWeight: "800",
+                    color: statusColor,
+                    background: statusBg,
+                    border: `1px solid ${statusColor}`,
+                    padding: "4px 10px",
+                    borderRadius: "var(--radius-full)",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "5px",
+                    textTransform: "uppercase"
+                  }}>
+                    <StatusIcon size={12} />
+                    {classification}
+                  </span>
+                </div>
+
+                {/* Explanation */}
+                <div style={{
+                  background: statusBg,
+                  border: `1px solid ${statusColor}`,
+                  borderRadius: "var(--radius-sm)",
+                  padding: "12px 14px",
+                  display: "flex",
+                  alignItems: "flex-start",
+                  gap: "10px",
+                  marginBottom: "14px",
+                  fontSize: "0.78rem"
+                }}>
+                  <StatusIcon size={18} color={statusColor} style={{ flexShrink: 0, marginTop: "1px" }} />
+                  <div style={{ color: "var(--text-muted)", lineHeight: "1.5" }}>{report.explanation}</div>
+                </div>
+
+                {/* Metrics Grid */}
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: "10px", marginBottom: "14px" }}>
+                  <div style={{ background: "rgba(6,9,17,0.7)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: "6px", padding: "10px 12px" }}>
+                    <div style={{ fontSize: "0.65rem", color: "var(--text-dim)", textTransform: "uppercase", fontWeight: "700", marginBottom: "3px" }}>File Type</div>
+                    <div style={{ fontSize: "0.78rem", fontWeight: "700", color: "#fff" }}>{report.actual_file_type || "Unknown"}</div>
+                    {fileId.mime_type && <div style={{ fontSize: "0.62rem", color: "var(--text-dim)", fontFamily: "var(--font-mono)", marginTop: "2px" }}>{fileId.mime_type}</div>}
+                  </div>
+
+                  <div style={{ background: "rgba(6,9,17,0.7)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: "6px", padding: "10px 12px" }}>
+                    <div style={{ fontSize: "0.65rem", color: "var(--text-dim)", textTransform: "uppercase", fontWeight: "700", marginBottom: "3px" }}>Shannon Entropy</div>
+                    <div style={{ fontSize: "0.9rem", fontWeight: "800", fontFamily: "var(--font-mono)", color: entropy.overall_entropy >= 7.3 ? "var(--crimson-tampered)" : entropy.overall_entropy >= 6.8 ? "var(--amber-pending)" : "var(--emerald-verified)" }}>
+                      {entropy.overall_entropy !== undefined ? `${entropy.overall_entropy.toFixed(2)}/8.00` : "—"}
+                    </div>
+                  </div>
+
+                  <div style={{ background: "rgba(6,9,17,0.7)", border: `1px solid ${yara.matches_count > 0 ? "rgba(255,51,102,0.3)" : "rgba(255,255,255,0.06)"}`, borderRadius: "6px", padding: "10px 12px" }}>
+                    <div style={{ fontSize: "0.65rem", color: "var(--text-dim)", textTransform: "uppercase", fontWeight: "700", marginBottom: "3px" }}>YARA Hits</div>
+                    <div style={{ fontSize: "0.9rem", fontWeight: "800", fontFamily: "var(--font-mono)", color: yara.matches_count > 0 ? "var(--crimson-tampered)" : "var(--emerald-verified)" }}>
+                      {yara.matches_count !== undefined ? yara.matches_count : "—"}
+                    </div>
+                    <div style={{ fontSize: "0.62rem", color: "var(--text-dim)", marginTop: "2px" }}>{yara.engine_status || "—"}</div>
+                  </div>
+
+                  <div style={{ background: "rgba(6,9,17,0.7)", border: `1px solid ${ml.confidence_score >= 75 ? "rgba(255,51,102,0.3)" : ml.confidence_score >= 50 ? "rgba(255,184,0,0.3)" : "rgba(255,255,255,0.06)"}`, borderRadius: "6px", padding: "10px 12px" }}>
+                    <div style={{ fontSize: "0.65rem", color: "var(--text-dim)", textTransform: "uppercase", fontWeight: "700", marginBottom: "3px" }}>ML Confidence</div>
+                    <div style={{ fontSize: "0.9rem", fontWeight: "800", fontFamily: "var(--font-mono)", color: ml.confidence_score >= 75 ? "var(--crimson-tampered)" : ml.confidence_score >= 50 ? "var(--amber-pending)" : "var(--emerald-verified)" }}>
+                      {ml.confidence_score !== undefined ? `${ml.confidence_score}%` : "—"}
+                    </div>
+                    <div style={{ fontSize: "0.62rem", color: "var(--text-dim)", marginTop: "2px" }}>{ml.classification || "—"}</div>
+                  </div>
+
+                  <div style={{ background: "rgba(6,9,17,0.7)", border: `1px solid ${threatIntel.match_found ? "rgba(255,51,102,0.4)" : "rgba(255,255,255,0.06)"}`, borderRadius: "6px", padding: "10px 12px" }}>
+                    <div style={{ fontSize: "0.65rem", color: "var(--text-dim)", textTransform: "uppercase", fontWeight: "700", marginBottom: "3px" }}>Threat Intel</div>
+                    <div style={{ fontSize: "0.78rem", fontWeight: "800", color: threatIntel.match_found ? "var(--crimson-tampered)" : "var(--emerald-verified)" }}>
+                      {threatIntel.match_found ? "⚠ IOC MATCH" : "✓ No Match"}
+                    </div>
+                    {threatIntel.malware_family && <div style={{ fontSize: "0.62rem", color: "var(--crimson-tampered)", fontWeight: "700", marginTop: "2px" }}>{threatIntel.malware_family}</div>}
+                  </div>
+                </div>
+
+                {/* Extension Mismatch */}
+                {fileId.extension_mismatch && (
+                  <div style={{ background: "rgba(255,51,102,0.08)", border: "1px solid rgba(255,51,102,0.3)", borderRadius: "6px", padding: "8px 12px", display: "flex", alignItems: "center", gap: "8px", marginBottom: "10px", fontSize: "0.75rem" }}>
+                    <AlertTriangle size={14} color="var(--crimson-tampered)" style={{ flexShrink: 0 }} />
+                    <div>
+                      <strong style={{ color: "var(--crimson-tampered)" }}>Extension Mismatch:</strong>{" "}
+                      <span style={{ color: "var(--text-muted)" }}>{fileId.mismatch_details}</span>
+                    </div>
+                  </div>
+                )}
+
+                {/* YARA Matches */}
+                {yara.matches && yara.matches.length > 0 && (
+                  <div style={{ marginBottom: "10px" }}>
+                    <div style={{ fontSize: "0.7rem", color: "var(--crimson-tampered)", fontWeight: "700", textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: "6px", display: "flex", alignItems: "center", gap: "5px" }}>
+                      <Terminal size={12} /> YARA Rule Matches ({yara.matches.length})
+                    </div>
+                    {yara.matches.map((match, idx) => (
+                      <div key={idx} style={{ background: "rgba(255,51,102,0.05)", border: "1px solid rgba(255,51,102,0.15)", borderRadius: "6px", padding: "8px 12px", marginBottom: "4px" }}>
+                        <div style={{ fontSize: "0.75rem", fontWeight: "700", fontFamily: "var(--font-mono)", color: "var(--crimson-tampered)" }}>{match.rule_name}</div>
+                        <div style={{ fontSize: "0.7rem", color: "var(--text-muted)", marginTop: "2px" }}>{match.description}</div>
+                        <div style={{ fontSize: "0.65rem", color: "var(--text-dim)", marginTop: "2px" }}>
+                          Severity: <strong style={{ color: "var(--amber-pending)" }}>{match.severity}</strong>
+                          {match.threat_category && <> · {match.threat_category}</>}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* Structural Anomalies */}
+                {((structural.structural_anomalies?.length > 0) || (structural.suspicious_patterns_found?.length > 0)) && (
+                  <div style={{ marginBottom: "10px" }}>
+                    <div style={{ fontSize: "0.7rem", color: "var(--amber-pending)", fontWeight: "700", textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: "6px", display: "flex", alignItems: "center", gap: "5px" }}>
+                      <Activity size={12} /> Behavioral Anomalies
+                    </div>
+                    {[...(structural.structural_anomalies || []), ...(structural.suspicious_patterns_found || [])].map((a, idx) => (
+                      <div key={idx} style={{ fontSize: "0.72rem", color: "var(--text-muted)", display: "flex", alignItems: "flex-start", gap: "6px", padding: "2px 0" }}>
+                        <span style={{ color: "var(--amber-pending)", flexShrink: 0 }}>›</span> {a}
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* Detection Methods */}
+                {report.detection_methods_performed && (
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: "5px", marginTop: "6px" }}>
+                    {report.detection_methods_performed.map((m, idx) => (
+                      <span key={idx} style={{ fontSize: "0.6rem", color: "var(--cyan-primary)", background: "rgba(0,240,255,0.07)", border: "1px solid rgba(0,240,255,0.18)", padding: "2px 7px", borderRadius: "var(--radius-full)", fontFamily: "var(--font-mono)" }}>
+                        {m}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
 
           {/* SECTION 4: INTERACTIVE INTEGRITY VERIFICATION SANDBOX */}
           <div className="cyber-card" style={{ padding: "18px 20px" }}>

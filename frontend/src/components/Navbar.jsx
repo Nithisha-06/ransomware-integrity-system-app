@@ -1,5 +1,5 @@
 import React from "react";
-import { Shield, Lock, Activity, Wallet, Cpu, ExternalLink, RefreshCw, AlertCircle } from "lucide-react";
+import { Shield, Lock, Activity, Wallet, Cpu, ExternalLink, RefreshCw, AlertCircle, LogOut, FolderOpen, User } from "lucide-react";
 
 export function Navbar({
   activeTab,
@@ -12,8 +12,8 @@ export function Navbar({
   onConnectWallet,
   onDisconnectWallet,
   isConnectingWallet,
-  simulationMode,
-  setSimulationMode
+  currentUser,
+  onLogout
 }) {
   return (
     <header style={{
@@ -27,20 +27,20 @@ export function Navbar({
       <div style={{
         maxWidth: "1380px",
         margin: "0 auto",
-        padding: "16px 20px",
+        padding: "14px 20px",
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
         flexWrap: "wrap",
-        gap: "16px"
+        gap: "14px"
       }}>
         {/* Brand and Logo */}
-        <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
           <div style={{
-            width: "42px",
-            height: "42px",
+            width: "40px",
+            height: "40px",
             borderRadius: "10px",
-            background: "linear-gradient(135deg, rgba(0, 240, 255, 0.2), rgba(139, 92, 246, 0.3))",
+            background: "linear-gradient(135deg, rgba(0, 240, 255, 0.25), rgba(139, 92, 246, 0.35))",
             border: "1px solid var(--cyan-primary)",
             display: "flex",
             alignItems: "center",
@@ -51,11 +51,11 @@ export function Navbar({
           </div>
           <div>
             <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-              <span style={{ fontSize: "1.2rem", fontWeight: "800", letterSpacing: "-0.02em", color: "#fff" }}>
-                AEGIS<span style={{ color: "var(--cyan-primary)" }}>CHAIN</span>
+              <span style={{ fontSize: "1.15rem", fontWeight: "800", letterSpacing: "-0.02em", color: "#fff" }}>
+                RANSOMWARE EVIDENCE VERIFICATION SYSTEM
               </span>
               <span style={{
-                fontSize: "0.65rem",
+                fontSize: "0.62rem",
                 fontWeight: "700",
                 textTransform: "uppercase",
                 padding: "2px 6px",
@@ -65,73 +65,109 @@ export function Navbar({
                 color: "var(--cyan-primary)",
                 fontFamily: "var(--font-mono)"
               }}>
-                FORENSICS V2.4
+                ZK-VERIFY V2.4
               </span>
             </div>
-            <div style={{ fontSize: "0.75rem", color: "var(--text-muted)", display: "flex", alignItems: "center", gap: "6px" }}>
+            <div style={{ fontSize: "0.72rem", color: "var(--text-muted)", display: "flex", alignItems: "center", gap: "6px" }}>
               <Lock size={11} color="var(--emerald-verified)" />
-              <span>Zero-Knowledge Evidence Integrity & Chain-of-Custody</span>
+              <span>Privacy-Preserving Ransomware Evidence Verification System</span>
             </div>
           </div>
         </div>
 
         {/* Center Tabs Navigation */}
-        <nav style={{ display: "flex", alignItems: "center", gap: "6px", background: "rgba(10, 15, 29, 0.8)", padding: "4px", borderRadius: "8px", border: "1px solid var(--border-subtle)" }}>
+        <nav style={{
+          display: "flex",
+          alignItems: "center",
+          gap: "4px",
+          background: "rgba(10, 15, 29, 0.8)",
+          padding: "4px",
+          borderRadius: "8px",
+          border: "1px solid var(--border-subtle)"
+        }}>
+          {/* Tab 1: Evidence Collection (Folder Ingestion) */}
           <button
-            onClick={() => setActiveTab("registry")}
+            onClick={() => setActiveTab("collector")}
+            id="tabEvidenceCollection"
             style={{
-              padding: "8px 16px",
+              padding: "7px 14px",
               borderRadius: "6px",
               border: "none",
               cursor: "pointer",
-              fontSize: "0.85rem",
+              fontSize: "0.82rem",
               fontWeight: "600",
               display: "flex",
               alignItems: "center",
-              gap: "8px",
+              gap: "6px",
+              transition: "all 0.2s",
+              background: activeTab === "collector" ? "rgba(0, 240, 255, 0.15)" : "transparent",
+              color: activeTab === "collector" ? "var(--cyan-primary)" : "var(--text-muted)",
+              borderBottom: activeTab === "collector" ? "2px solid var(--cyan-primary)" : "2px solid transparent"
+            }}
+          >
+            <FolderOpen size={14} />
+            <span>Evidence Collection</span>
+          </button>
+
+          {/* Tab 2: Evidence Registry */}
+          <button
+            onClick={() => setActiveTab("registry")}
+            id="tabEvidenceRegistry"
+            style={{
+              padding: "7px 14px",
+              borderRadius: "6px",
+              border: "none",
+              cursor: "pointer",
+              fontSize: "0.82rem",
+              fontWeight: "600",
+              display: "flex",
+              alignItems: "center",
+              gap: "6px",
               transition: "all 0.2s",
               background: activeTab === "registry" ? "rgba(0, 240, 255, 0.15)" : "transparent",
               color: activeTab === "registry" ? "var(--cyan-primary)" : "var(--text-muted)",
               borderBottom: activeTab === "registry" ? "2px solid var(--cyan-primary)" : "2px solid transparent"
             }}
           >
-            Evidence Registry
+            <span>Evidence Registry</span>
           </button>
 
+          {/* Tab 3: Register Evidence (Admin) */}
           <button
             onClick={() => setActiveTab("admin")}
+            id="tabAdminRegister"
             style={{
-              padding: "8px 16px",
+              padding: "7px 14px",
               borderRadius: "6px",
               border: "none",
               cursor: "pointer",
-              fontSize: "0.85rem",
+              fontSize: "0.82rem",
               fontWeight: "600",
               display: "flex",
               alignItems: "center",
-              gap: "8px",
+              gap: "6px",
               transition: "all 0.2s",
               background: activeTab === "admin" ? "rgba(0, 240, 255, 0.15)" : "transparent",
               color: activeTab === "admin" ? "var(--cyan-primary)" : "var(--text-muted)",
               borderBottom: activeTab === "admin" ? "2px solid var(--cyan-primary)" : "2px solid transparent"
             }}
           >
-            Register Evidence (Admin)
+            <span>Register Evidence (Admin)</span>
           </button>
         </nav>
 
-        {/* Right Info: Block Ticker & MetaMask Wallet */}
-        <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+        {/* Right Info: Block Ticker, MetaMask, Officer Profile, & Logout */}
+        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
           {/* Live Block Number Ticker */}
           <div style={{
             display: "flex",
             alignItems: "center",
             gap: "8px",
             background: "rgba(13, 20, 36, 0.8)",
-            padding: "6px 12px",
+            padding: "5px 10px",
             borderRadius: "var(--radius-sm)",
             border: "1px solid var(--border-subtle)",
-            fontSize: "0.75rem",
+            fontSize: "0.72rem",
             fontFamily: "var(--font-mono)"
           }}>
             <span style={{
@@ -151,19 +187,19 @@ export function Navbar({
             <div style={{
               display: "flex",
               alignItems: "center",
-              gap: "10px",
+              gap: "8px",
               background: "linear-gradient(135deg, rgba(0, 255, 157, 0.1), rgba(13, 20, 36, 0.9))",
               border: "1px solid rgba(0, 255, 157, 0.4)",
-              padding: "5px 12px",
+              padding: "4px 10px",
               borderRadius: "var(--radius-sm)",
               boxShadow: "0 0 15px var(--emerald-glow)"
             }}>
               <div style={{ textAlign: "right" }}>
-                <div style={{ fontSize: "0.7rem", color: "var(--text-dim)" }}>
+                <div style={{ fontSize: "0.68rem", color: "var(--text-dim)" }}>
                   {walletBalance} ETH
                 </div>
                 <div style={{
-                  fontSize: "0.8rem",
+                  fontSize: "0.76rem",
                   fontFamily: "var(--font-mono)",
                   fontWeight: "600",
                   color: "var(--emerald-verified)"
@@ -179,8 +215,8 @@ export function Navbar({
                   border: "none",
                   borderRadius: "4px",
                   color: "var(--text-muted)",
-                  padding: "4px 8px",
-                  fontSize: "0.7rem",
+                  padding: "3px 6px",
+                  fontSize: "0.68rem",
                   cursor: "pointer"
                 }}
               >
@@ -192,12 +228,41 @@ export function Navbar({
               onClick={onConnectWallet}
               disabled={isConnectingWallet}
               className="cyber-btn cyber-btn-primary"
-              style={{ fontSize: "0.82rem", padding: "7px 14px" }}
+              style={{ fontSize: "0.78rem", padding: "6px 12px" }}
             >
-              <Wallet size={16} />
+              <Wallet size={14} />
               <span>{isConnectingWallet ? "Connecting..." : "Connect MetaMask"}</span>
             </button>
           )}
+
+          {/* Active Officer Badge */}
+          {currentUser && (
+            <div style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "6px",
+              background: "rgba(255, 255, 255, 0.03)",
+              border: "1px solid var(--border-subtle)",
+              padding: "4px 8px",
+              borderRadius: "var(--radius-sm)",
+              fontSize: "0.72rem"
+            }}>
+              <User size={13} color="var(--cyan-primary)" />
+              <span style={{ color: "#fff", fontWeight: "600" }}>{currentUser.email || currentUser.displayName || currentUser.username}</span>
+            </div>
+          )}
+
+          {/* Logout Button (clearly visible in top-right corner) */}
+          <button
+            onClick={onLogout}
+            id="logoutButton"
+            title="Log out of current session"
+            className="cyber-btn cyber-btn-danger"
+            style={{ fontSize: "0.78rem", padding: "6px 12px" }}
+          >
+            <LogOut size={14} />
+            <span>Logout</span>
+          </button>
         </div>
       </div>
     </header>

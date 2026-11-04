@@ -8,6 +8,7 @@
     "build": "npm --prefix frontend run build",
     "backend": "node server/index.js",
     "backend:py": "python backend/server.py",
+    "dev:all": "start /B node server/index.js && npm --prefix frontend run dev",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
@@ -15,6 +16,8 @@
   "license": "ISC",
   "type": "module",
   "dependencies": {
+    "@supabase/supabase-js": "^2.116.0",
+    "busboy": "^1.6.0",
     "chokidar": "^5.0.0",
     "dotenv": "^17.4.2",
     "ethers": "^6.17.0"

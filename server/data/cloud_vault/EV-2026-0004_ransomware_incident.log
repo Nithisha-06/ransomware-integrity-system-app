@@ -1,0 +1,9 @@
+2026-09-16 10:30:01 - Security Monitor Started
+2026-09-16 10:31:12 - Unusual file modification activity detected
+2026-09-16 10:31:18 - Multiple files renamed with .locked extension
+2026-09-16 10:31:22 - High-volume file encryption activity detected
+2026-09-16 10:31:25 - Suspicious process detected: simulated_encryptor.exe
+2026-09-16 10:31:28 - Ransomware-like behavior detected
+2026-09-16 10:31:30 - Incident ID: INC-2026-001
+2026-09-16 10:31:35 - Security response initiated
+2026-09-16 10:31:40 - Suspicious process isolated

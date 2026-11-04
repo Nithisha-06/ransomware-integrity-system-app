@@ -3,17 +3,24 @@ import { Navbar } from "./components/Navbar";
 import { EvidenceList } from "./components/EvidenceList";
 import { EvidenceDetailModal } from "./components/EvidenceDetailModal";
 import { AdminRegisterView } from "./components/AdminRegisterView";
+import { FolderEvidenceCollector } from "./components/FolderEvidenceCollector";
+import { LoginPage } from "./components/LoginPage";
+import { getCurrentUser, logoutUser, subscribeToAuthChanges, fetchActiveSupabaseSession } from "./services/authService";
 import {
   loadPersistedRecords,
   connectMetaMaskWallet,
   registerNewEvidence,
-  verifyEvidenceHash,
-  addCustodyStepToRecord
+  verifyEvidenceHashAdapter as verifyEvidenceHash,
+  addCustodyStepAdapter as addCustodyStepToRecord
 } from "./services/blockchainService";
 import { Shield, ShieldAlert, Cpu, Terminal, ExternalLink } from "lucide-react";
 
 export function App() {
-  const [activeTab, setActiveTab] = useState("registry");
+  // Authentication session state
+  const [currentUser, setCurrentUser] = useState(() => getCurrentUser());
+
+  // Dashboard navigation state ("collector", "registry", "admin")
+  const [activeTab, setActiveTab] = useState("collector");
   const [records, setRecords] = useState([]);
   const [selectedRecord, setSelectedRecord] = useState(null);
 
@@ -31,10 +38,22 @@ export function App() {
   // Notification toast
   const [toastMessage, setToastMessage] = useState(null);
 
-  // Initial load
+  // Initial load & Auth Listener
   useEffect(() => {
     const loaded = loadPersistedRecords();
     setRecords(loaded);
+
+    // Fetch active Supabase Auth session on page load/refresh
+    fetchActiveSupabaseSession().then((user) => {
+      if (user) {
+        setCurrentUser(user);
+      }
+    });
+
+    // Subscribe to auth state changes (e.g. Supabase session updates)
+    const unsubscribeAuth = subscribeToAuthChanges((user) => {
+      setCurrentUser(user);
+    });
 
     // Auto-listen to MetaMask account changes if available
     if (typeof window !== "undefined" && window.ethereum) {
@@ -56,12 +75,28 @@ export function App() {
       setBlockNumber((prev) => prev + 1);
     }, 15000);
 
-    return () => clearInterval(interval);
+    return () => {
+      clearInterval(interval);
+      if (typeof unsubscribeAuth === "function") unsubscribeAuth();
+    };
   }, []);
 
   const showToast = (message, type = "info") => {
     setToastMessage({ message, type });
     setTimeout(() => setToastMessage(null), 4500);
+  };
+
+  // Handle Login success
+  const handleLoginSuccess = (user) => {
+    setCurrentUser(user);
+    showToast(`Welcome, ${user.email || user.displayName || user.username}. Session established.`, "success");
+  };
+
+  // Handle Logout
+  const handleLogout = async () => {
+    await logoutUser();
+    setCurrentUser(null);
+    showToast("Session terminated. You have been logged out.", "info");
   };
 
   // Connect MetaMask Wallet
@@ -106,7 +141,11 @@ export function App() {
     const { record, isMatch } = await verifyEvidenceHash({
       evidenceId,
       submittedHash,
-      auditorBadge: walletAccount ? `OFFICER-${walletAccount.slice(2, 6)}` : "Forensics Audit Oracle"
+      auditorBadge: walletAccount
+        ? `OFFICER-${walletAccount.slice(2, 6)}`
+        : currentUser
+        ? currentUser.badgeNumber || currentUser.username
+        : "Forensics Audit Oracle"
     });
 
     setRecords((prev) => prev.map((r) => (r.id === record.id ? record : r)));
@@ -133,6 +172,11 @@ export function App() {
     showToast(`Custody step "${stepData.stepName}" appended to immutable timeline.`, "success");
     return updatedRecord;
   };
+
+  // If user is not authenticated, render Login Page
+  if (!currentUser) {
+    return <LoginPage onLoginSuccess={handleLoginSuccess} />;
+  }
 
   return (
     <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
@@ -164,7 +208,7 @@ export function App() {
         </div>
       )}
 
-      {/* Top Navigation */}
+      {/* Top Navigation with Logout button */}
       <Navbar
         activeTab={activeTab}
         setActiveTab={setActiveTab}
@@ -176,10 +220,26 @@ export function App() {
         onConnectWallet={handleConnectWallet}
         onDisconnectWallet={handleDisconnectWallet}
         isConnectingWallet={isConnectingWallet}
+        currentUser={currentUser}
+        onLogout={handleLogout}
       />
 
       {/* Main Content Area */}
       <main className="app-container" style={{ flex: 1, marginTop: "16px" }}>
+        {/* Tab 1: Evidence Collection & Folder Ingestion */}
+        {activeTab === "collector" && (
+          <FolderEvidenceCollector
+            onRegisterEvidence={handleRegisterEvidence}
+            onVerifyHash={handleVerifyHash}
+            walletAccount={walletAccount}
+            walletSigner={walletSigner}
+            blockNumber={blockNumber}
+            onConnectWallet={handleConnectWallet}
+            existingRecords={records}
+          />
+        )}
+
+        {/* Tab 2: Evidence Registry */}
         {activeTab === "registry" && (
           <EvidenceList
             records={records}
@@ -188,6 +248,7 @@ export function App() {
           />
         )}
 
+        {/* Tab 3: Admin Register View */}
         {activeTab === "admin" && (
           <AdminRegisterView
             onRegisterEvidence={handleRegisterEvidence}
@@ -213,7 +274,7 @@ export function App() {
       <footer style={{
         borderTop: "1px solid var(--border-subtle)",
         background: "rgba(6, 9, 17, 0.9)",
-        padding: "20px",
+        padding: "18px 20px",
         marginTop: "auto"
       }}>
         <div style={{
@@ -228,13 +289,13 @@ export function App() {
           color: "var(--text-dim)"
         }}>
           <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            <span style={{ color: "#fff", fontWeight: "600" }}>AegisChain Forensics Integrity System</span>
+            <span style={{ color: "#fff", fontWeight: "600" }}>RANSOMWARE EVIDENCE INTEGRITY SYSTEM</span>
             <span>&bull;</span>
-            <span>Decentralized Evidence Ledger & Zero-Knowledge Verification</span>
+            <span>Privacy-Preserving Ransomware Evidence Verification System</span>
           </div>
 
           <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
-            <span>Compliant with ISO/IEC 27037:2012 Digital Evidence Standard</span>
+            <span>ISO/IEC 27037:2012 Compliant</span>
             <span style={{ fontFamily: "var(--font-mono)", color: "var(--cyan-primary)" }}>
               ETH Mainnet / EVM RPC Active
             </span>
@@ -244,4 +305,5 @@ export function App() {
     </div>
   );
 }
+
 export default App;

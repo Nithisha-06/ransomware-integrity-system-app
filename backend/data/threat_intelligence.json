@@ -1,0 +1,77 @@
+{
+  "updated_at": "2026-11-01T00:00:00Z",
+  "provider": "AegisChain Curated Threat Intelligence & MalwareBazaar Feed",
+  "database_version": "2026.11",
+  "threat_hashes": {
+    "ed01ebf83334a193731403950e4ed733d68d0fb80ee62aa0c08b43d42f326dbf": {
+      "family": "WannaCry / WanaCrypt0r 2.0",
+      "severity": "CRITICAL",
+      "type": "Ransomware Cryptolocker",
+      "first_seen": "2017-05-12",
+      "description": "Known WannaCry ransomware sample encrypting user files via AES-128 and demanding BTC payment."
+    },
+    "24d004a104d4d54034dbcffc2a4b19a11f39008a575aa614ea04703480b1022c": {
+      "family": "WannaCry Dropper",
+      "severity": "CRITICAL",
+      "type": "Ransomware Dropper",
+      "first_seen": "2017-05-12",
+      "description": "WannaCry initial execution stage exploiting EternalBlue (MS17-010)."
+    },
+    "d60d4585477fb475e1823ebce605db0d603a105b4b1275bbd33190cbefcc8f5a": {
+      "family": "LockBit 3.0 (LockBit Black)",
+      "severity": "CRITICAL",
+      "type": "Ransomware Locker",
+      "first_seen": "2022-06-25",
+      "description": "LockBit 3.0 (Black) execution payload with anti-debugging and shadow copy deletion routines."
+    },
+    "fa6054e019cd8e4c70d494cf5de8440efee0e2d142d7b57ad6078170c8f58b72": {
+      "family": "LockBit 2.0",
+      "severity": "CRITICAL",
+      "type": "Ransomware Locker",
+      "first_seen": "2021-07-15",
+      "description": "LockBit 2.0 corporate network locker utilizing multithreaded salsa20 file encryption."
+    },
+    "a66ef8e154f352125ea55331f47912d08a152e00e0dfb3ef50993950b7b1ecba": {
+      "family": "BlackCat / ALPHV",
+      "severity": "CRITICAL",
+      "type": "Ransomware (Rust-based)",
+      "first_seen": "2021-11-20",
+      "description": "BlackCat (ALPHV) Rust-written ransomware with customizable encryption options and token verification."
+    },
+    "9f8ce72e04652cf1475c94eb101b5bfbc6823c14c44249a515a815a5198ec434": {
+      "family": "Conti Ransomware v3",
+      "severity": "CRITICAL",
+      "type": "Targeted Enterprise Ransomware",
+      "first_seen": "2020-05-18",
+      "description": "Conti ransomware locker utilizing multithreaded ChaCha20 encryption with RSA-4096 public key."
+    },
+    "8b9f6f69cb683bc4d8b9487295444983059858348d3c5097486e9275726e6414": {
+      "family": "Ryuk Ransomware",
+      "severity": "CRITICAL",
+      "type": "Enterprise Ransomware",
+      "first_seen": "2018-08-13",
+      "description": "Ryuk targeted ransomware commonly deployed post-Cobalt Strike / Trickbot network compromise."
+    },
+    "511444966c0989f660f55694297f0665f80b2d6a50672e3d368e7343e861d848": {
+      "family": "DarkSide Ransomware",
+      "severity": "CRITICAL",
+      "type": "Ransomware-as-a-Service (RaaS)",
+      "first_seen": "2020-08-10",
+      "description": "DarkSide enterprise ransomware utilized in Colonial Pipeline extortion incident."
+    },
+    "49b0689e49c71628d0b8f04fdc9fb25c38cbe22f283fb7fa3347f3bfa6f33256": {
+      "family": "REvil / Sodinokibi",
+      "severity": "CRITICAL",
+      "type": "RaaS Locker",
+      "first_seen": "2019-04-17",
+      "description": "REvil / Sodinokibi ransomware exploiting privilege escalation to disable security services."
+    },
+    "027cc450aa0d32d2303d1ee89f959f6a8708f5edd05da706609e609f40008b3d": {
+      "family": "Petya / NotPetya",
+      "severity": "CRITICAL",
+      "type": "Destructive Wiper / Ransomware",
+      "first_seen": "2017-06-27",
+      "description": "NotPetya wiper masquerading as ransomware, encrypting MBR and MFT files permanently."
+    }
+  }
+}

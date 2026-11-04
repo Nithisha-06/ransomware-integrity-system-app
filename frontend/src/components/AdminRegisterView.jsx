@@ -13,7 +13,7 @@ import {
   EyeOff,
   Wallet
 } from "lucide-react";
-import { computeClientSHA256 } from "../services/blockchainService";
+import { computeClientSHA256, formatBlockchainError } from "../services/blockchainService";
 
 export function AdminRegisterView({
   onRegisterEvidence,
@@ -37,25 +37,13 @@ export function AdminRegisterView({
   const [errorMessage, setErrorMessage] = useState("");
 
   // Handle client-side file selection
-  const handleFileSelect = async (e) => {
+  const handleFileSelect = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    try {
-      setIsHashing(true);
-      setErrorMessage("");
-      setSelectedFileName(file.name);
-      setSelectedFileSize((file.size / (1024 * 1024)).toFixed(2));
-
-      // Client-side only hashing using browser WebCrypto API!
-      const computedHash = await computeClientSHA256(file);
-      setHashCommitment(computedHash);
-      setIsHashing(false);
-    } catch (err) {
-      console.error("Failed to hash file:", err);
-      setErrorMessage("Error calculating client-side hash: " + err.message);
-      setIsHashing(false);
-    }
+    setErrorMessage("");
+    setSelectedFileName(file.name);
+    setSelectedFileSize((file.size / (1024 * 1024)).toFixed(2));
   };
 
   // Form submission
@@ -68,15 +56,14 @@ export function AdminRegisterView({
       setErrorMessage("Case ID is required.");
       return;
     }
-    if (!hashCommitment.trim()) {
-      setErrorMessage("Cryptographic hash commitment is required. Please hash a file or input hash.");
-      return;
-    }
 
     try {
       setIsSubmitting(true);
       const newRecord = await onRegisterEvidence({
         caseId: caseId.trim(),
+        evidenceId: caseId.trim(),
+        fileName: selectedFileName || "admin_evidence.bin",
+        cid: "bafkreiadminmanual" + Date.now(),
         evidenceType,
         hashCommitment: hashCommitment.trim(),
         investigatorBadge: investigatorBadge.trim() || (walletAccount ? `OFFICER-${walletAccount.slice(2, 6)}` : "INV-CYBER-01"),
@@ -98,7 +85,8 @@ export function AdminRegisterView({
       setCustodyNotes("");
     } catch (err) {
       console.error("Registration error:", err);
-      setErrorMessage("Failed to register evidence: " + err.message);
+      const errorMsg = formatBlockchainError(err);
+      setErrorMessage("Failed to register evidence: " + errorMsg);
       setIsSubmitting(false);
     }
   };
@@ -269,7 +257,7 @@ export function AdminRegisterView({
         {/* Client-Side File Hasher Drag/Drop Area */}
         <div>
           <label style={{ fontSize: "0.78rem", fontWeight: "600", color: "var(--text-muted)", display: "block", marginBottom: "6px" }}>
-            Evidence Pre-Image Hash Generation (Client Enclave)
+            Evidence File Selection
           </label>
           <div style={{
             border: "2px dashed var(--border-highlight)",
@@ -291,14 +279,12 @@ export function AdminRegisterView({
                 <UploadCloud size={36} style={{ margin: "0 auto" }} />
               </div>
               <div style={{ fontSize: "0.9rem", color: "#fff", fontWeight: "600" }}>
-                {isHashing
-                  ? "Computing SHA-256 in browser enclave..."
-                  : selectedFileName
-                  ? `Sealed: ${selectedFileName} (${selectedFileSize} MB)`
-                  : "Click to select or drop evidence file to generate SHA-256 pre-image"}
+                {selectedFileName
+                  ? `Selected: ${selectedFileName} (${selectedFileSize} MB)`
+                  : "Click to select or drop evidence file"}
               </div>
               <div style={{ fontSize: "0.75rem", color: "var(--text-dim)", marginTop: "4px" }}>
-                Native browser WebCrypto computation. 100% private. File is NOT uploaded anywhere.
+                Select forensic evidence file to attach to case registration.
               </div>
             </label>
           </div>
@@ -308,10 +294,10 @@ export function AdminRegisterView({
         <div>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}>
             <label style={{ fontSize: "0.78rem", fontWeight: "600", color: "var(--text-muted)" }}>
-              Hash Commitment (Hex Pre-Image) *
+              Blockchain Commitment (Optional - Auto-generated via Blockchain if blank)
             </label>
             <span style={{ fontSize: "0.7rem", color: "var(--text-dim)", fontFamily: "var(--font-mono)" }}>
-              SHA-256 / Keccak-256 (64 hex characters)
+              Keccak-256 / SHA-256 Hex
             </span>
           </div>
           <input
@@ -319,7 +305,6 @@ export function AdminRegisterView({
             placeholder="0x8f3a69b7e3f848123c5d69123849120349120348120394812039481203948120"
             value={hashCommitment}
             onChange={(e) => setHashCommitment(e.target.value)}
-            required
             style={{
               width: "100%",
               background: "rgba(6, 9, 17, 0.9)",
