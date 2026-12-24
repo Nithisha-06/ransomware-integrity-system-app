@@ -1,0 +1,12 @@
+node_modules/
+.env
+.env.*
+!.env.example
+
+# Local Python artifacts
+__pycache__/
+*.py[cod]
+# Local server evidence and user records
+server/data/cloud_vault/
+server/data/evidence_database.json
+server/data/users_database.json
